@@ -1,0 +1,12 @@
+streamlit
+pandas
+openpyxl
+
+# --- Tab 3 (form check) only ---
+# Leave these commented out for your first deployment so it definitely works.
+# Once Tabs 1 and 2 are live, remove the # from the next two lines and redeploy.
+# If the install fails, set Python to 3.11 or 3.12 in Streamlit Cloud's
+# advanced settings — mediapipe does not always have a build for the newest one.
+#
+# mediapipe==0.10.*
+# opencv-python-headless
