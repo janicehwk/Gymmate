@@ -1,6 +1,7 @@
 streamlit
 pandas
 openpyxl
+openai
 
 # --- Tab 3 (form check) only ---
 # Leave these commented out for your first deployment so it definitely works.
