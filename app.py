@@ -524,17 +524,30 @@ with tab3:
     else:
         st.caption("Gym: " + chosen_gym)
 
-        # only machines at this gym that have a lesson written for them
+        # machines at this gym that have a lesson written for them
         options = []
         for name in machines_at(chosen_gym):
             if LESSON_BY_MACHINE.get(name) in playbook and name not in options:
                 options.append(name)
 
+        # If none of this gym's machines has a lesson, offer everything the
+        # playbook does cover rather than showing a dead end with no uploader.
+        from_this_gym = len(options) > 0
+        if not from_this_gym:
+            for name in LESSON_BY_MACHINE:
+                if LESSON_BY_MACHINE[name] in playbook and name not in options:
+                    options.append(name)
+
         if len(options) == 0:
-            st.info("No coaching lesson has been written for the machines at "
-                    "this gym yet.")
+            st.error("The coaching playbook is empty or could not be read. "
+                     "Check that playbook_demo.json sits next to app.py in "
+                     "the repository.")
 
         else:
+            if not from_this_gym:
+                st.caption("No lesson is written for this gym's machines yet, "
+                           "so these are all the exercises the playbook covers.")
+
             machine_name = st.selectbox("Which exercise are you checking?",
                                         options)
             lesson_key = LESSON_BY_MACHINE[machine_name]
