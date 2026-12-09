@@ -2,7 +2,7 @@
 GymMate HK
 ==========
 Tab 1  Find a gym      — free, no data collected
-Tab 2  Learn a machine — what's at your branch, plus coaching
+Tab 2  Learn a machine — machine info and link to youtube demo video
 Tab 3  Check my form  — subscriber feature, photo or clip reviewed against the playbook
 
 Reads everything from the Excel file. Written to be read top to bottom.
@@ -17,10 +17,6 @@ import streamlit as st
 from openai import OpenAI
 
 
-# ---------------------------------------------------------------------------
-# 1. THE ONLY THINGS WRITTEN IN THE CODE
-# ---------------------------------------------------------------------------
-
 EXCEL_FILE = "GymMate HK Central Gym List.xlsx"
 PLAYBOOK_FILE = "playbook_demo.json"
 
@@ -28,8 +24,7 @@ MTR_COLUMN = "Nearest MTR"
 PRICE_1_MONTH = "1-month plan (HK$)"
 PRICE_12_MONTH = "Real monthly cost, 12 months (HK$)"
 
-# Gemini, through the OpenAI library. If you get "model not found", copy the
-# current flash model name from Google AI Studio and paste it here.
+
 GEMINI_MODEL = "gemini-flash-latest"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 
@@ -51,12 +46,10 @@ LESSON_BY_MACHINE = {
     "Shoulder press": "shoulder_press",
 }
 
-# Vision models. Photos go to Gemini (same key as Tab 2). Video needs Qwen,
-# which is what Ryan's form_check.py uses — it takes an MP4 directly.
+# Vision models. Photos go to Gemini. Video needs Qwen
 QWEN_MODEL = "qwen3.8-flash"
 QWEN_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
-MAX_CLIP_BYTES = 7_000_000      # stays under the API limit once base64 encoded
-MAX_IMAGE_BYTES = 5_000_000
+MAX_UPLOAD_BYTES = 7_000_000    # one limit for photos and clips alike
 
 MEDICAL_NOTICE = """
 **GymMate does not ask about your health and cannot take it into account.**
@@ -81,15 +74,12 @@ any sharp or sudden pain.
 PRIVACY_NOTICE = """
 **What happens to your photo or clip:** it is sent to the AI provider named on
 this page so the exercise can be described, then discarded. GymMate does not
-save it, does not keep a copy, and has no account to attach it to. Nothing is
+save it, keep a copy, and has no account to attach it to. Nothing is
 stored once you close the tab.
 
 **Before you film:** point the camera at yourself and the machine only. Other
 members have not agreed to be filmed — wait until the area behind you is clear.
 If you would rather not be identifiable, frame from the neck down.
-
-**What we never collect:** your name, contact details, HKID, payment details,
-height, weight, age, or any health or medical information.
 
 **Your rights:** nothing is held beyond this session. The Delete my data button
 clears it immediately.
@@ -102,9 +92,6 @@ SHORT_DISCLAIMER = ("General fitness information, not medical advice. Stop and "
                     "seek advice if anything causes pain or dizziness.")
 
 
-# ---------------------------------------------------------------------------
-# 2. READ THE EXCEL
-# ---------------------------------------------------------------------------
 
 @st.cache_data
 def load_data():
@@ -116,7 +103,7 @@ def load_data():
     machines = machines.dropna(how="all")
     fees = fees.dropna(how="all")
 
-    # One label that means the same thing in both sheets.
+    # Mapping
     gyms["gym"] = gyms["Chain"].str.strip() + " — " + gyms["Branch"].str.strip()
     machines["gym"] = (machines["Chain"].str.strip() + " — "
                        + machines["Branch"].str.strip())
@@ -124,12 +111,10 @@ def load_data():
     # "Smith machine (angled)" becomes "Smith machine".
     machines["clean"] = machines["Machine"].str.split("(").str[0].str.strip()
 
-    # Fees has one row per CHAIN, Central one row per BRANCH. Join on Chain so
-    # every branch picks up its chain's two prices.
+ 
     gyms = gyms.merge(fees[["Chain", PRICE_1_MONTH, PRICE_12_MONTH]],
                       on="Chain", how="left")
 
-    # One price is blank, one is text. to_numeric empties anything unreadable.
     gyms[PRICE_1_MONTH] = pd.to_numeric(gyms[PRICE_1_MONTH], errors="coerce")
     gyms[PRICE_12_MONTH] = pd.to_numeric(gyms[PRICE_12_MONTH], errors="coerce")
 
@@ -191,7 +176,6 @@ def get_qwen_key():
 
 
 def playbook_text(lesson, key):
-    """The lesson written out as the only source the model is allowed to use."""
     source = "Founder Playbook / " + lesson.get("exercise", key)
     if lesson.get("status") != "approved":
         source = "Draft " + source
@@ -202,8 +186,7 @@ def playbook_text(lesson, key):
     return text
 
 
-# What the vision model is allowed to do. Deliberately narrow: describe what is
-# visible, admit what is not, and coach only from the playbook.
+
 VISION_INSTRUCTIONS = (
     "Review the exercise shown in the supplied photos or video. "
     "Use simple English and give three short sections: What I can see, "
@@ -221,81 +204,83 @@ VISION_INSTRUCTIONS = (
 )
 
 
-def review_photos(files, lesson_text):
-    """Send one to three photos to Gemini along with the playbook entry."""
-    content = [{"type": "text", "text": lesson_text}]
+def to_data_url(uploaded):
+    """Turn an uploaded file into the one long text string the API expects."""
+    name = uploaded.name.lower()
+    if name.endswith(".png"):
+        kind = "image/png"
+    elif name.endswith(".mp4"):
+        kind = "video/mp4"
+    else:
+        kind = "image/jpeg"
 
-    for uploaded in files:
-        data = uploaded.getvalue()
-        if len(data) > MAX_IMAGE_BYTES:
-            raise ValueError("Each photo must be under 5 MB.")
-        if uploaded.name.lower().endswith(".png"):
-            mime = "image/png"
-        else:
-            mime = "image/jpeg"
-        encoded = base64.b64encode(data).decode("ascii")
-        content.append({
-            "type": "image_url",
-            "image_url": {"url": "data:" + mime + ";base64," + encoded},
-        })
+    encoded = base64.b64encode(uploaded.getvalue()).decode("ascii")
+    return "data:" + kind + ";base64," + encoded
 
-    client = OpenAI(api_key=get_api_key(), base_url=GEMINI_URL)
+
+def ask_vision(url, key, model, parts):
+    """The one place a picture or clip actually gets sent."""
+    client = OpenAI(api_key=key, base_url=url)
     reply = client.chat.completions.create(
-        model=GEMINI_MODEL,
+        model=model,
         messages=[{"role": "system", "content": VISION_INSTRUCTIONS},
-                  {"role": "user", "content": content}],
+                  {"role": "user", "content": parts}],
     )
     return reply.choices[0].message.content
 
 
-def review_clip(uploaded, lesson_text):
-    """Send one MP4 to Qwen along with the playbook entry.
+def review_photos(photos, passage):
+    """Ask Gemini to describe the exercise in these photos."""
+    parts = [{"type": "text", "text": passage}]
+    for photo in photos:
+        parts.append({"type": "image_url",
+                      "image_url": {"url": to_data_url(photo)}})
 
-    This is the approach from Ryan's form_check.py — the whole clip goes to a
-    vision model, so there is no pose library to install.
-    """
-    data = uploaded.getvalue()
-    if not data or len(data) > MAX_CLIP_BYTES:
-        raise ValueError("Use an MP4 under 7 MB, about 2 to 30 seconds long.")
-
-    encoded = base64.b64encode(data).decode("ascii")
-    client = OpenAI(api_key=get_qwen_key(), base_url=QWEN_URL,
-                    timeout=90, max_retries=0)
-    reply = client.chat.completions.create(
-        model=QWEN_MODEL,
-        messages=[
-            {"role": "system", "content": VISION_INSTRUCTIONS},
-            {"role": "user", "content": [
-                {"type": "video_url",
-                 "video_url": {"url": "data:video/mp4;base64," + encoded},
-                 "fps": 4},
-                {"type": "text", "text": lesson_text},
-            ]},
-        ],
-    )
-    return reply.choices[0].message.content
+    return ask_vision(GEMINI_URL, get_api_key(), GEMINI_MODEL, parts)
 
 
-# ---------------------------------------------------------------------------
-# 3. THE PAGE
-# ---------------------------------------------------------------------------
+def review_clip(clip, passage):
+    """Ask Qwen to describe the exercise in this clip."""
+    parts = [
+        {"type": "video_url", "video_url": {"url": to_data_url(clip)}, "fps": 4},
+        {"type": "text", "text": passage},
+    ]
+    return ask_vision(QWEN_URL, get_qwen_key(), QWEN_MODEL, parts)
+
+
+def split_uploads(uploads):
+    """Separate what the user dropped in: MP4s in one list, photos in another."""
+    photos = []
+    clips = []
+    for uploaded in uploads or []:
+        if uploaded.name.lower().endswith(".mp4"):
+            clips.append(uploaded)
+        else:
+            photos.append(uploaded)
+    return photos, clips
+
+
+def any_too_big(files):
+    """True if any file is over the size limit."""
+    for uploaded in files:
+        if len(uploaded.getvalue()) > MAX_UPLOAD_BYTES:
+            return True
+    return False
+
+
+#page set up
 
 st.set_page_config(page_title="GymMate HK", page_icon="💪", layout="wide")
 st.title("💪 GymMate HK")
 
-# A button inside a tab can ask to switch tabs. We apply that request HERE,
-# before the tabs are built — Streamlit will not let a widget's state be
-# changed after the widget exists.
 jump_to = st.session_state.pop("jump_to", None)
 if jump_to in TAB_NAMES:
     st.session_state["active_tab"] = jump_to
 
 try:
-    # Newer Streamlit: a key lets us control which tab is open.
     tab1, tab2, tab3 = st.tabs(TAB_NAMES, key="active_tab", on_change="rerun")
     CAN_JUMP = True
 except TypeError:
-    # Older Streamlit: tabs still work, they just cannot be switched by code.
     tab1, tab2, tab3 = st.tabs(TAB_NAMES)
     CAN_JUMP = False
 
@@ -328,7 +313,6 @@ with tab1:
     machine_list = sorted(machines["clean"].unique())
     wanted = st.multiselect("Machines you need", machine_list)
 
-    # --- look at every gym, one at a time, and decide whether to keep it ---
 
     inscope = []        # gyms that passed every check
     outofscope = []     # gyms with no price for this period
@@ -388,7 +372,7 @@ with tab1:
             st.caption("'Your machines' = how many of the "
                        + str(len(wanted)) + " you picked are at that gym.")
 
-        # --- carry the choice to Tab 2 -------------------------------------
+        
         chosen = st.selectbox("Choose a gym to learn its machines",
                               list(results["Gym"]), index=None,
                               key="gym_picker")
@@ -434,7 +418,6 @@ with tab2:
         st.write("**Model:**", row["Model / line"])
         st.write("**Works:**", row["Main muscles"])
 
-        # Spaces are not allowed in a web address, so they become + signs.
         search_words = str(row["Brand"]) + " " + machine_choice + " how to use"
         youtube_link = ("https://www.youtube.com/results?search_query="
                         + search_words.replace(" ", "+"))
@@ -447,7 +430,6 @@ with tab2:
         for name in other_gyms:
             st.write("• " + name)
 
-        # --- the coaching lesson -------------------------------------------
         st.divider()
 
         lesson_name = LESSON_BY_MACHINE.get(row["clean"])
@@ -461,9 +443,7 @@ with tab2:
             for check in lesson["checks"]:
                 st.write("**" + check["name"] + ":** " + check["cue"])
 
-            # One passage. With a single lesson there is nothing to search
-            # through, so we hand it all over and tell the model to use
-            # nothing else.
+        
             passage = "Source: Draft Founder Playbook / " + lesson_name + "\n"
             passage = passage + "Filming: " + lesson["film"] + "\n"
             for check in lesson["checks"]:
@@ -577,60 +557,42 @@ with tab3:
 
             if st.button("Check my form", type="primary"):
 
-                # split what was uploaded into clips and photos
-                clips = []
-                photos = []
-                if uploads:
-                    for uploaded in uploads:
-                        if uploaded.name.lower().endswith(".mp4"):
-                            clips.append(uploaded)
-                        else:
-                            photos.append(uploaded)
+                photos, clips = split_uploads(uploads)
 
-                lesson_passage = playbook_text(lesson, lesson_key)
+                # Work out the one thing that is wrong, if anything.
+                problem = ""
 
-                if len(clips) == 0 and len(photos) == 0:
-                    st.warning("Choose a photo or an MP4 first.")
-
-                elif len(clips) > 0:
-                    if get_qwen_key() == "":
-                        st.warning("Video review needs a DASHSCOPE_API_KEY in "
-                                   "the app's Secrets. Upload photos instead "
-                                   "— those use the Gemini key you already "
-                                   "have.")
-                    else:
-                        try:
-                            with st.spinner("Reviewing your clip..."):
-                                answer = review_clip(clips[0], lesson_passage)
-                            st.write(answer)
-                            with st.expander("View the playbook passage used"):
-                                st.text(lesson_passage)
-                        except ValueError as problem:
-                            st.warning(str(problem))
-                        except Exception as problem:
-                            st.error("The review service failed: "
-                                     + type(problem).__name__
-                                     + ". Try a shorter clip, or check the key.")
-
+                if len(photos) == 0 and len(clips) == 0:
+                    problem = "Choose a photo or an MP4 first."
                 elif len(photos) > 3:
-                    st.warning("Three photos maximum.")
+                    problem = "Three photos maximum."
+                elif any_too_big(photos + clips):
+                    problem = "Each file must be under 7 MB."
+                elif len(clips) > 0 and get_qwen_key() == "":
+                    problem = ("Video review needs a DASHSCOPE_API_KEY in the "
+                               "app's Secrets. Upload photos instead — those "
+                               "use the Gemini key you already have.")
+                elif len(clips) == 0 and get_api_key() == "":
+                    problem = "No Gemini API key set, so photo review is off."
 
-                elif get_api_key() == "":
-                    st.warning("No Gemini API key set, so photo review is off.")
+                if problem != "":
+                    st.warning(problem)
 
                 else:
+                    passage = playbook_text(lesson, lesson_key)
                     try:
-                        with st.spinner("Reviewing your photos..."):
-                            answer = review_photos(photos, lesson_passage)
+                        with st.spinner("Reviewing..."):
+                            if len(clips) > 0:
+                                answer = review_clip(clips[0], passage)
+                            else:
+                                answer = review_photos(photos, passage)
+
                         st.write(answer)
                         with st.expander("View the playbook passage used"):
-                            st.text(lesson_passage)
-                    except ValueError as problem:
-                        st.warning(str(problem))
-                    except Exception as problem:
-                        st.error("The review service failed: "
-                                 + type(problem).__name__
-                                 + ". Check the model name and the API key.")
+                            st.text(passage)
+
+                    except Exception as oops:
+                        st.error("The review failed: " + str(oops)[:300])
 
             st.caption(SHORT_DISCLAIMER)
 
