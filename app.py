@@ -79,14 +79,12 @@ st.title("💪 GymMate HK")
 
 tab1, tab2, tab3 = st.tabs(
     ["Find a gym", "Learn a machine", "Check my form"])
-
 st.info(
     "Privacy notice: Your question will be sent to DeepSeek. "
     "Please keep it about gyms and equipment. "
     "Leave out names, phone numbers, email addresses, "
     "ID numbers, payment details and medical records."
 )
-
 
 # ---------------------------------------------------------------------------
 # TAB 1 — Find a gym
@@ -96,7 +94,7 @@ with tab1:
     # --- ask the questions ---
 
     station_list = sorted(gyms[MTR_COLUMN].dropna().unique())
-    picked_station = st.selectbox("Nearest MTR station", ["Any"] + station_list)
+    station = st.selectbox("Nearest MTR station", ["Any"] + station_list)
 
     period = st.selectbox("Subscription period", ["12 months", "1 month"])
 
@@ -123,25 +121,26 @@ with tab1:
     # --- look at every gym, one at a time, and decide whether to keep it ---
 
     inscope = []        # gyms that passed every check
-    outofscope = []     # gyms not pass the check
+    outofscope = []     # gyms with no price for this period
 
     for row_number in range(len(gyms)):
         gym = gyms.iloc[row_number]
 
-        gym_price = gym[price_column]
+        price = gym[price_column]
         gym_station = gym[MTR_COLUMN]
 
         # skip this gym if it is at the wrong station
-        if picked_station != "Any" and gym_station != picked_station:
+        if station != "Any" and gym_station != station:
             continue
 
-        # if no price
-        if pd.isna(gym_price):
+        # skip this gym if we have no usable price for this period, but
+        # remember it so we can say so underneath
+        if pd.isna(price):
             outofscope.append(gym["gym"])
             continue
 
-        # if it is outside the budget
-        if gym_price < min_budget or gym_price > max_budget:
+        # skip this gym if it is outside the budget
+        if price < min_budget or price > max_budget:
             continue
 
         # count how many of the wanted machines this gym has
@@ -157,10 +156,9 @@ with tab1:
 
         inscope.append({
             "Gym": gym["gym"],
-            "HK$/month": round(gym_price),
+            "HK$/month": round(price),
             "MTR": gym_station,
             "Your machines": found,
-            "Machines here": len(machines_here),
         })
 
     results = pd.DataFrame(inscope)
@@ -178,7 +176,7 @@ with tab1:
     st.subheader(str(len(results)) + " gyms")
 
     if len(results) == 0:
-        st.warning("Nothing matches. Try a wider budget, or 'Any' picked_station.")
+        st.warning("Nothing matches. Try a wider budget, or 'Any' station.")
     else:
         st.dataframe(results, use_container_width=True, hide_index=True)
 
@@ -187,7 +185,7 @@ with tab1:
                        + str(len(wanted)) + " you picked are at that gym.")
 
     if len(outofscope) > 0:
-        st.info("No " + period + " gym_price listed for: " + ", ".join(outofscope)
+        st.info("No " + period + " price listed for: " + ", ".join(outofscope)
                 + ". Check the Fees sheet.")
 
     st.caption("Prices are per chain, not per branch. Unverified fieldwork "
