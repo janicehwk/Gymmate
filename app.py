@@ -80,6 +80,13 @@ st.title("💪 GymMate HK")
 tab1, tab2, tab3 = st.tabs(
     ["Find a gym", "Learn a machine", "Check my form"])
 
+st.info(
+    "Privacy notice: Your question will be sent to DeepSeek. "
+    "Please keep it about gyms and equipment. "
+    "Leave out names, phone numbers, email addresses, "
+    "ID numbers, payment details and medical records."
+)
+
 
 # ---------------------------------------------------------------------------
 # TAB 1 — Find a gym
