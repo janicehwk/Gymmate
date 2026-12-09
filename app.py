@@ -10,7 +10,6 @@ import streamlit as st
 
 EXCEL_FILE = "GymMate HK Central Gym List.xlsx"
 
-PRICE_COLUMN = "Real monthly cost, 12-month plan (HK$)"
 MTR_COLUMN = "Nearest MTR"
 
 
@@ -62,6 +61,13 @@ st.title("💪 GymMate HK")
 tab1, tab2, tab3 = st.tabs(
     ["Find a gym", "Learn a machine", "Check my form"])
 
+st.info(
+    "Privacy notice: Your question will be sent to DeepSeek. "
+    "Please keep it about gyms and equipment. "
+    "Leave out names, phone numbers, email addresses, "
+    "ID numbers, payment details and medical records."
+)
+
 
 # ---------------------------------------------------------------------------
 # TAB 1 — Find a gym
@@ -73,8 +79,16 @@ with tab1:
     station_list = sorted(gyms[MTR_COLUMN].dropna().unique())
     station = st.selectbox("Nearest MTR station", ["Any"] + station_list)
 
-    lowest_price = int(gyms[PRICE_COLUMN].min())
-    highest_price = int(gyms[PRICE_COLUMN].max())
+    subscription_period_list = ['1 month', '12 months'] 
+    subscription_period = st.selectbox ("Subscription Period", subscription_period_list)
+
+    if subscription_period == '1 month':
+    price_column = "1-month plan (HK$)"
+else:
+    price_column = "Real monthly cost, 12 months (HK$)"
+
+    lowest_price = int(gyms[price_column].min())
+    highest_price = int(gyms[price_column].max())
     budget = st.slider("Budget (HK$ per month)",
                        lowest_price, highest_price,
                        (lowest_price, highest_price), step=10)
