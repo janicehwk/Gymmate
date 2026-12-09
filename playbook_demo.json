@@ -1,0 +1,11 @@
+{
+  "smith_squat": {
+    "film": "Side view, whole body in frame, phone at hip height.",
+    "checks": [
+      {
+        "name": "Depth",
+        "cue": "Sit a little deeper, hips down to knee height."
+      }
+    ]
+  }
+}
