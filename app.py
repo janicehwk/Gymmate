@@ -83,7 +83,7 @@ with tab1:
     subscription_period = st.selectbox ("Subscription Period", subscription_period_list)
 
     if subscription_period == '1 month':
-    price_column = "1-month plan (HK$)"
+        price_column = "1-month plan (HK$)"
 else:
     price_column = "Real monthly cost, 12 months (HK$)"
 
