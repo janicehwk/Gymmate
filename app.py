@@ -216,6 +216,32 @@ VISION_INSTRUCTIONS = (
 )
 
 
+def to_data_url(uploaded):
+    """Turn an uploaded file into the one long text string the API expects."""
+    name = uploaded.name.lower()
+    if name.endswith(".png"):
+        kind = "image/png"
+    elif name.endswith(".mp4"):
+        kind = "video/mp4"
+    else:
+        kind = "image/jpeg"
+
+    encoded = base64.b64encode(uploaded.getvalue()).decode("ascii")
+    return "data:" + kind + ";base64," + encoded
+
+
+def ask_vision(url, key, model, parts):
+    """The one place a picture or clip actually gets sent."""
+    client = OpenAI(api_key=key, base_url=url)
+    reply = client.chat.completions.create(
+        model=model,
+        max_tokens=MAX_ANSWER_TOKENS,
+        messages=[{"role": "system", "content": VISION_INSTRUCTIONS},
+                  {"role": "user", "content": parts}],
+    )
+    return reply.choices[0].message.content
+
+
 def review_photos(photos, passage):
     """Ask Qwen to describe the exercise in these photos."""
     parts = [{"type": "text", "text": passage}]
