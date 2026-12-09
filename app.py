@@ -84,8 +84,8 @@ with tab1:
 
     if subscription_period == '1 month':
         price_column = "1-month plan (HK$)"
-else:
-    price_column = "Real monthly cost, 12 months (HK$)"
+    else:
+        price_column = "Real monthly cost, 12 months (HK$)"
 
     lowest_price = int(gyms[price_column].min())
     highest_price = int(gyms[price_column].max())
