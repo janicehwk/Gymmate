@@ -1,10 +1,256 @@
 {
   "smith_squat": {
-    "film": "Side view, whole body in frame, phone at hip height.",
+    "machine": "Smith machine",
+    "exercise": "Smith machine squat",
+    "status": "draft",
+    "film": "Side view, whole body and the bar in frame, phone at hip height, one full set.",
     "checks": [
       {
         "name": "Depth",
-        "cue": "Sit a little deeper, hips down to knee height."
+        "cue": "Hips should finish level with or just below the knees. If they stop higher, reduce the weight and sit down between your feet rather than leaning forward."
+      },
+      {
+        "name": "Foot position",
+        "cue": "The bar runs on a fixed track, so set your feet slightly in front of your hips. Your shins should stay close to vertical at the bottom."
+      },
+      {
+        "name": "Back position",
+        "cue": "Keep your ribs stacked over your hips. If your lower back rounds at the bottom, stop at the depth you can hold flat."
+      }
+    ]
+  },
+
+  "leg_press": {
+    "machine": "Leg press",
+    "exercise": "Leg press",
+    "status": "draft",
+    "film": "Side view of the sled with your hips and knees both in frame, one full set.",
+    "checks": [
+      {
+        "name": "Range",
+        "cue": "Lower until your knees reach roughly a right angle. Deeper is not better if you cannot control it."
+      },
+      {
+        "name": "Lower back contact",
+        "cue": "Your lower back and tailbone stay flat against the pad throughout. If your hips curl up off the pad at the bottom, you have gone too deep."
+      },
+      {
+        "name": "Lockout",
+        "cue": "Finish with your legs almost straight, stopping short of snapping your knees into the joint."
+      }
+    ]
+  },
+
+  "leg_extension": {
+    "machine": "Leg extension",
+    "exercise": "Leg extension",
+    "status": "draft",
+    "film": "Side view at knee height so both your knee and the machine's pivot are visible.",
+    "checks": [
+      {
+        "name": "Pivot alignment",
+        "cue": "Line your knee joint up with the machine's pivot point before your first rep."
+      },
+      {
+        "name": "Pause at the top",
+        "cue": "Straighten fully and hold for one second instead of swinging through the top."
+      },
+      {
+        "name": "Controlled return",
+        "cue": "Take about two seconds on the way down and stop just before the weight stack rests."
+      }
+    ]
+  },
+
+  "leg_curl": {
+    "machine": "Leg curl",
+    "exercise": "Lying leg curl",
+    "status": "draft",
+    "film": "Side view level with the bench so your hips and knees are both in frame.",
+    "checks": [
+      {
+        "name": "Hips down",
+        "cue": "Your hips stay on the pad. Lifting them to finish the rep means the weight is too heavy."
+      },
+      {
+        "name": "Pad position",
+        "cue": "The pad sits just above your heels, not up on your calf."
+      },
+      {
+        "name": "Full range",
+        "cue": "Curl until your heels come close to your glutes, then lower until your legs are almost straight."
+      }
+    ]
+  },
+
+  "hack_squat": {
+    "machine": "Hack squat",
+    "exercise": "Hack squat / squat machine",
+    "status": "draft",
+    "film": "Side view with the whole sled and your whole body in frame.",
+    "checks": [
+      {
+        "name": "Back contact",
+        "cue": "Your whole back stays against the pad from top to bottom."
+      },
+      {
+        "name": "Depth",
+        "cue": "Thighs reach about parallel to the platform. Go only as deep as you can keep your back flat."
+      },
+      {
+        "name": "Heels down",
+        "cue": "Heels stay flat on the platform. If they lift, move your feet higher up the platform."
+      }
+    ]
+  },
+
+  "hip_abductor": {
+    "machine": "Hip abductor",
+    "exercise": "Seated hip abduction",
+    "status": "draft",
+    "film": "Front view from a few steps back, seated, whole torso in frame.",
+    "checks": [
+      {
+        "name": "Upright torso",
+        "cue": "Sit tall. Leaning back to reach a wider range shifts the work away from the hips."
+      },
+      {
+        "name": "Controlled return",
+        "cue": "Bring the pads back slowly rather than letting them snap shut."
+      },
+      {
+        "name": "Range",
+        "cue": "Push out to a position you can hold for a second, not to the machine's limit."
+      }
+    ]
+  },
+
+  "chest_press": {
+    "machine": "Chest press",
+    "exercise": "Machine chest press",
+    "status": "draft",
+    "film": "Side view level with the handles so your shoulder and elbow are both visible.",
+    "checks": [
+      {
+        "name": "Seat height",
+        "cue": "The handles should sit at mid-chest. If you are pressing upwards at an angle, raise the seat."
+      },
+      {
+        "name": "Shoulder position",
+        "cue": "Shoulder blades stay drawn back against the pad. If your shoulders roll forward as you finish, shorten the range."
+      },
+      {
+        "name": "Elbow path",
+        "cue": "Elbows travel at roughly 45 degrees from your body, not flared out level with your shoulders."
+      }
+    ]
+  },
+
+  "lat_pulldown": {
+    "machine": "Lat pulldown",
+    "exercise": "Lat pulldown",
+    "status": "draft",
+    "film": "Side view, standing slightly in front, seated with the bar and your whole torso in frame.",
+    "checks": [
+      {
+        "name": "Bar path",
+        "cue": "Pull the bar down to your upper chest in front of you. Never pull it behind your neck."
+      },
+      {
+        "name": "Elbow direction",
+        "cue": "Lead with your elbows driving down toward your back pockets rather than pulling with your hands."
+      },
+      {
+        "name": "Torso steadiness",
+        "cue": "A slight lean back is fine, but it should look the same on the first rep and the last. Rocking back and forth means the weight is too heavy."
+      },
+      {
+        "name": "Full stretch",
+        "cue": "Let your arms straighten and your shoulders rise at the top before starting the next rep."
+      }
+    ]
+  },
+
+  "seated_row": {
+    "machine": "Seated row",
+    "exercise": "Seated row",
+    "status": "draft",
+    "film": "Side view, seated, with your torso and the handle in frame.",
+    "checks": [
+      {
+        "name": "Torso steadiness",
+        "cue": "Your chest stays still. If you rock backwards to start each pull, lower the weight."
+      },
+      {
+        "name": "Shoulder blades",
+        "cue": "Start with your shoulders reaching forward, finish by squeezing the shoulder blades together."
+      },
+      {
+        "name": "Handle path",
+        "cue": "Pull to your waist with your elbows close to your sides, not up to your chest."
+      }
+    ]
+  },
+
+  "lower_back": {
+    "machine": "Lower back",
+    "exercise": "Back extension",
+    "status": "draft",
+    "film": "Side view with your whole body in frame.",
+    "checks": [
+      {
+        "name": "Pad height",
+        "cue": "The pad sits at your hips, not your waist, so your hips can move freely."
+      },
+      {
+        "name": "Range",
+        "cue": "Rise until your body is in a straight line and stop. Arching past straight adds load with no benefit."
+      },
+      {
+        "name": "Speed",
+        "cue": "Move slowly in both directions, with no bounce at the bottom."
+      }
+    ]
+  },
+
+  "lateral_raise": {
+    "machine": "Lateral raise",
+    "exercise": "Lateral raise",
+    "status": "draft",
+    "film": "Front view from a few steps back, whole upper body in frame.",
+    "checks": [
+      {
+        "name": "Height",
+        "cue": "Stop when your arms reach shoulder height. Higher brings other muscles in."
+      },
+      {
+        "name": "Momentum",
+        "cue": "No swinging. If your knees dip or your torso rocks to start the rep, the weight is too heavy."
+      },
+      {
+        "name": "Lowering",
+        "cue": "Take about two seconds on the way down rather than letting your arms drop."
+      }
+    ]
+  },
+
+  "shoulder_press": {
+    "machine": "Shoulder press",
+    "exercise": "Machine shoulder press",
+    "status": "draft",
+    "film": "Side view level with your shoulder, seated, whole upper body in frame.",
+    "checks": [
+      {
+        "name": "Ribs down",
+        "cue": "Keep your ribs stacked over your hips. If your lower back arches off the pad, lower the weight."
+      },
+      {
+        "name": "Start height",
+        "cue": "The handles should start at about ear height."
+      },
+      {
+        "name": "Lockout",
+        "cue": "Press until your arms are almost straight, stopping short of locking out hard."
       }
     ]
   }
