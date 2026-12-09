@@ -25,10 +25,12 @@ PRICE_1_MONTH = "1-month plan (HK$)"
 PRICE_12_MONTH = "Real monthly cost, 12 months (HK$)"
 
 
-# Claude, through the OpenAI library. Only the key, the base URL and the model
-# name differ from any other OpenAI-compatible provider.
-CLAUDE_MODEL = "claude-sonnet-4-5"
-CLAUDE_URL = "https://api.anthropic.com/v1/"
+# Two providers, both reached through the OpenAI library — only the key, the
+# base URL and the model name change.
+#   DeepSeek  text only  -> Tab 2's question box
+#   Qwen      sees images and video -> Tab 3's form check
+DEEPSEEK_MODEL = "deepseek-chat"      # if this errors, try "deepseek-reasoner"
+DEEPSEEK_URL = "https://api.deepseek.com"
 MAX_ANSWER_TOKENS = 1000
 
 TAB_NAMES = ["Find a gym", "Learn a machine", "Check my form"]
@@ -49,8 +51,7 @@ LESSON_BY_MACHINE = {
     "Shoulder press": "shoulder_press",
 }
 
-# Vision models. Photos go to Claude. Video needs Qwen, because
-# Claude does not accept video input.
+# Qwen reads both photos and video, so one key covers all of Tab 3.
 QWEN_MODEL = "qwen3.8-flash"
 QWEN_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 MAX_UPLOAD_BYTES = 7_000_000    # one limit for photos and clips alike
@@ -143,17 +144,18 @@ def machines_at(gym_name):
     return list(rows["clean"])
 
 
-def get_api_key():
+def get_deepseek_key():
+    """Text answers in Tab 2."""
     try:
-        return st.secrets["ANTHROPIC_API_KEY"]
+        return st.secrets["DEEPSEEK_API_KEY"]
     except Exception:
         return ""
 
 
-def ask_claude(instructions, question, passage):
-    client = OpenAI(api_key=get_api_key(), base_url=CLAUDE_URL)
+def ask_deepseek(instructions, question, passage):
+    client = OpenAI(api_key=get_deepseek_key(), base_url=DEEPSEEK_URL)
     reply = client.chat.completions.create(
-        model=CLAUDE_MODEL,
+        model=DEEPSEEK_MODEL,
         max_tokens=MAX_ANSWER_TOKENS,
         messages=[
             {"role": "system", "content": instructions},
@@ -173,7 +175,7 @@ def delete_my_data():
 
 
 def get_qwen_key():
-    """Only needed for video review. Photos use the Claude key."""
+    """Qwen sees both photos and video, so Tab 3 runs entirely on this."""
     try:
         return st.secrets["DASHSCOPE_API_KEY"]
     except Exception:
@@ -236,13 +238,13 @@ def ask_vision(url, key, model, parts):
 
 
 def review_photos(photos, passage):
-    """Ask Claude to describe the exercise in these photos."""
+    """Ask Qwen to describe the exercise in these photos."""
     parts = [{"type": "text", "text": passage}]
     for photo in photos:
         parts.append({"type": "image_url",
                       "image_url": {"url": to_data_url(photo)}})
 
-    return ask_vision(CLAUDE_URL, get_api_key(), CLAUDE_MODEL, parts)
+    return ask_vision(QWEN_URL, get_qwen_key(), QWEN_MODEL, parts)
 
 
 def review_clip(clip, passage):
@@ -457,15 +459,16 @@ with tab2:
 
             st.divider()
             st.write("**Ask about this machine**")
-            st.caption("Your question is sent to Claude. Keep it about "
+            st.caption("Your question is sent to DeepSeek. Keep it about "
                        "training. Do not include your name, phone number, "
                        "email, ID number or any medical detail.")
 
             question = st.text_input("What would you like to know?")
 
             if question:
-                if get_api_key() == "":
-                    st.warning("No API key set, so the answer service is off.")
+                if get_deepseek_key() == "":
+                    st.warning("No DEEPSEEK_API_KEY set, so the answer "
+                               "service is off.")
                 else:
                     instructions = (
                         "Answer in English using only the supplied passage. "
@@ -477,7 +480,7 @@ with tab2:
                     )
                     try:
                         with st.spinner("Asking..."):
-                            answer = ask_claude(instructions, question, passage)
+                            answer = ask_deepseek(instructions, question, passage)
                         st.write(answer)
                         with st.expander("View the playbook passage used"):
                             st.text(passage)
@@ -570,9 +573,8 @@ with tab3:
                 type=["jpg", "jpeg", "png", "mp4"],
                 accept_multiple_files=True)
 
-            st.caption("Photos are reviewed by Claude. Video is reviewed by "
-                       "Alibaba Cloud Qwen, which needs its own key, because "
-                       "Claude does not accept video.")
+            st.caption("Photos and video are both reviewed by Alibaba Cloud "
+                       "Qwen.")
 
             if st.button("Check my form", type="primary"):
 
@@ -587,12 +589,9 @@ with tab3:
                     problem = "Three photos maximum."
                 elif any_too_big(photos + clips):
                     problem = "Each file must be under 7 MB."
-                elif len(clips) > 0 and get_qwen_key() == "":
-                    problem = ("Video review needs a DASHSCOPE_API_KEY in the "
-                               "app's Secrets. Upload photos instead — those "
-                               "use the Claude key you already have.")
-                elif len(clips) == 0 and get_api_key() == "":
-                    problem = "No Claude API key set, so photo review is off."
+                elif get_qwen_key() == "":
+                    problem = ("No DASHSCOPE_API_KEY in the app's Secrets, so "
+                               "the review service is off.")
 
                 if problem != "":
                     st.warning(problem)
