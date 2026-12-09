@@ -25,8 +25,11 @@ PRICE_1_MONTH = "1-month plan (HK$)"
 PRICE_12_MONTH = "Real monthly cost, 12 months (HK$)"
 
 
-GEMINI_MODEL = "gemini-flash-latest"
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+# Claude, through the OpenAI library. Only the key, the base URL and the model
+# name differ from any other OpenAI-compatible provider.
+CLAUDE_MODEL = "claude-sonnet-4-5"
+CLAUDE_URL = "https://api.anthropic.com/v1/"
+MAX_ANSWER_TOKENS = 1000
 
 TAB_NAMES = ["Find a gym", "Learn a machine", "Check my form"]
 
@@ -46,7 +49,8 @@ LESSON_BY_MACHINE = {
     "Shoulder press": "shoulder_press",
 }
 
-# Vision models. Photos go to Gemini. Video needs Qwen
+# Vision models. Photos go to Claude. Video needs Qwen, because
+# Claude does not accept video input.
 QWEN_MODEL = "qwen3.8-flash"
 QWEN_URL = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
 MAX_UPLOAD_BYTES = 7_000_000    # one limit for photos and clips alike
@@ -141,15 +145,16 @@ def machines_at(gym_name):
 
 def get_api_key():
     try:
-        return st.secrets["GEMINI_API_KEY"]
+        return st.secrets["ANTHROPIC_API_KEY"]
     except Exception:
         return ""
 
 
-def ask_gemini(instructions, question, passage):
-    client = OpenAI(api_key=get_api_key(), base_url=GEMINI_URL)
+def ask_claude(instructions, question, passage):
+    client = OpenAI(api_key=get_api_key(), base_url=CLAUDE_URL)
     reply = client.chat.completions.create(
-        model=GEMINI_MODEL,
+        model=CLAUDE_MODEL,
+        max_tokens=MAX_ANSWER_TOKENS,
         messages=[
             {"role": "system", "content": instructions},
             {"role": "user",
@@ -168,7 +173,7 @@ def delete_my_data():
 
 
 def get_qwen_key():
-    """Only needed for video review. Photos use the Gemini key."""
+    """Only needed for video review. Photos use the Claude key."""
     try:
         return st.secrets["DASHSCOPE_API_KEY"]
     except Exception:
@@ -223,6 +228,7 @@ def ask_vision(url, key, model, parts):
     client = OpenAI(api_key=key, base_url=url)
     reply = client.chat.completions.create(
         model=model,
+        max_tokens=MAX_ANSWER_TOKENS,
         messages=[{"role": "system", "content": VISION_INSTRUCTIONS},
                   {"role": "user", "content": parts}],
     )
@@ -230,13 +236,13 @@ def ask_vision(url, key, model, parts):
 
 
 def review_photos(photos, passage):
-    """Ask Gemini to describe the exercise in these photos."""
+    """Ask Claude to describe the exercise in these photos."""
     parts = [{"type": "text", "text": passage}]
     for photo in photos:
         parts.append({"type": "image_url",
                       "image_url": {"url": to_data_url(photo)}})
 
-    return ask_vision(GEMINI_URL, get_api_key(), GEMINI_MODEL, parts)
+    return ask_vision(CLAUDE_URL, get_api_key(), CLAUDE_MODEL, parts)
 
 
 def review_clip(clip, passage):
@@ -451,7 +457,7 @@ with tab2:
 
             st.divider()
             st.write("**Ask about this machine**")
-            st.caption("Your question is sent to Google Gemini. Keep it about "
+            st.caption("Your question is sent to Claude. Keep it about "
                        "training. Do not include your name, phone number, "
                        "email, ID number or any medical detail.")
 
@@ -471,7 +477,7 @@ with tab2:
                     )
                     try:
                         with st.spinner("Asking..."):
-                            answer = ask_gemini(instructions, question, passage)
+                            answer = ask_claude(instructions, question, passage)
                         st.write(answer)
                         with st.expander("View the playbook passage used"):
                             st.text(passage)
@@ -551,9 +557,9 @@ with tab3:
                 type=["jpg", "jpeg", "png", "mp4"],
                 accept_multiple_files=True)
 
-            st.caption("Photos are reviewed by Google Gemini. Video is "
-                       "reviewed by Alibaba Cloud Qwen, which needs its own "
-                       "key.")
+            st.caption("Photos are reviewed by Claude. Video is reviewed by "
+                       "Alibaba Cloud Qwen, which needs its own key, because "
+                       "Claude does not accept video.")
 
             if st.button("Check my form", type="primary"):
 
@@ -571,9 +577,9 @@ with tab3:
                 elif len(clips) > 0 and get_qwen_key() == "":
                     problem = ("Video review needs a DASHSCOPE_API_KEY in the "
                                "app's Secrets. Upload photos instead — those "
-                               "use the Gemini key you already have.")
+                               "use the Claude key you already have.")
                 elif len(clips) == 0 and get_api_key() == "":
-                    problem = "No Gemini API key set, so photo review is off."
+                    problem = "No Claude API key set, so photo review is off."
 
                 if problem != "":
                     st.warning(problem)
